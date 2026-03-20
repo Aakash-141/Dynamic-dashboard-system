@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+{% block title %}{{ action }} User – HalleyX{% endblock %}
+{% block content %}
+<div class="form-container">
+    <h2 style="margin-top:0;color:var(--accent);border-bottom:2px solid var(--border-card);padding-bottom:1rem;margin-bottom:1.5rem;">
+        {{ action }} User
+    </h2>
+    <form method="post">
+        {% csrf_token %}
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;">
+            <div>
+                {% if action == 'Create' %}
+                <div class="form-group">
+                    <label>Username *</label>
+                    <input type="text" name="username" required placeholder="e.g. john_doe" value="{{ request.POST.username|default:'' }}">
+                </div>
+                <div class="form-group">
+                    <label>Password *</label>
+                    <input type="password" name="password" required placeholder="Strong password">
+                </div>
+                {% else %}
+                <div class="form-group">
+                    <label>Username (read-only)</label>
+                    <input type="text" value="{{ target.username }}" disabled>
+                </div>
+                <div class="form-group">
+                    <label>New Password <span style="color:var(--text-muted);font-size:.8rem;">(leave blank to keep)</span></label>
+                    <input type="password" name="password" placeholder="Leave blank to keep current">
+                </div>
+                {% endif %}
+            </div>
+            <div>
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" name="email" placeholder="user@example.com" value="{{ target.email|default:'' }}">
+                </div>
+                <div class="form-group">
+                    <label>Role (Group) *</label>
+                    <select name="group" required>
+                        <option value="">-- Select Role --</option>
+                        {% for g in groups %}
+                        <option value="{{ g.id }}" {% if current_group and current_group.id == g.id %}selected{% endif %}>{{ g.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group" style="display:flex;align-items:center;gap:.75rem;margin-top:1.5rem;">
+                    <input type="checkbox" name="is_active" id="is_active" style="width:auto;margin:0;"
+                        {% if action == 'Create' or target.is_active %}checked{% endif %}>
+                    <label for="is_active" style="margin:0;color:var(--text-main);">Active Account</label>
+                </div>
+            </div>
+        </div>
+        <div style="border-top:1px solid var(--border-card);padding-top:1.5rem;margin-top:1rem;display:flex;gap:1rem;justify-content:flex-end;">
+            <a href="{% url 'user_list' %}" class="btn btn-danger">Cancel</a>
+            <button type="submit" class="btn btn-success">{{ action }} User</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

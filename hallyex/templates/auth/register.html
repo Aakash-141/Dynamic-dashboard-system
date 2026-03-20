@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Account – HalleyX Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #0f172a;
+            background-image:
+                radial-gradient(ellipse at 80% 10%, rgba(59,130,246,.2) 0%, transparent 55%),
+                radial-gradient(ellipse at 10% 90%, rgba(16,185,129,.15) 0%, transparent 55%);
+            padding: 2rem 1rem;
+        }
+
+        .card {
+            background: rgba(30,41,59,.88);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255,255,255,.10);
+            border-radius: 18px;
+            padding: 2.5rem 2.5rem 2rem;
+            width: 100%;
+            max-width: 560px;
+            box-shadow: 0 30px 60px -15px rgba(0,0,0,.7);
+            animation: fadeUp .4s ease;
+        }
+
+        @keyframes fadeUp {
+            from { opacity:0; transform:translateY(20px); }
+            to   { opacity:1; transform:translateY(0); }
+        }
+
+        /* header */
+        .logo { text-align:center; margin-bottom:1.75rem; }
+        .logo h1 { font-size:1.9rem; font-weight:700; color:#f8fafc; }
+        .logo h1 span { color:#3b82f6; }
+        .logo p { color:#64748b; font-size:.88rem; margin-top:.3rem; }
+
+        /* two-column form grid */
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+        .full { grid-column: 1 / -1; }
+
+        .form-group { display:flex; flex-direction:column; gap:.35rem; }
+
+        label {
+            font-size:.82rem;
+            font-weight:500;
+            color:#94a3b8;
+        }
+        label .req { color:#ef4444; margin-left:2px; }
+
+        input[type=text],
+        input[type=email],
+        input[type=password],
+        select {
+            width:100%;
+            padding:.65rem .9rem;
+            background: rgba(15,23,42,.7);
+            border: 1px solid rgba(255,255,255,.1);
+            border-radius:8px;
+            color:#f8fafc;
+            font-family:'Inter',sans-serif;
+            font-size:.9rem;
+            transition: border-color .25s, box-shadow .25s;
+        }
+        input:focus, select:focus {
+            outline:none;
+            border-color:#3b82f6;
+            box-shadow: 0 0 0 3px rgba(59,130,246,.2);
+        }
+        select option { background:#1e293b; color:#f8fafc; }
+
+        /* password strength bar */
+        .strength-bar {
+            height:4px;
+            border-radius:4px;
+            background:#1e293b;
+            margin-top:.3rem;
+            overflow:hidden;
+        }
+        .strength-fill {
+            height:100%;
+            width:0%;
+            border-radius:4px;
+            transition: width .3s, background .3s;
+        }
+        .strength-label { font-size:.72rem; color:#64748b; margin-top:.25rem; }
+
+        /* password visibility toggle */
+        .pw-wrap { position:relative; }
+        .pw-wrap input { padding-right:2.5rem; }
+        .pw-toggle {
+            position:absolute; right:.7rem; top:50%;
+            transform:translateY(-50%);
+            background:none; border:none; cursor:pointer;
+            color:#64748b; font-size:.9rem;
+            transition:color .2s;
+        }
+        .pw-toggle:hover { color:#f8fafc; }
+
+        /* error messages */
+        .msg-list { margin-bottom:1.25rem; }
+        .msg-item {
+            padding:.65rem .9rem;
+            border-radius:8px;
+            font-size:.85rem;
+            font-weight:500;
+            margin-bottom:.4rem;
+        }
+        .msg-error   { background:rgba(239,68,68,.15);  color:#fca5a5; border:1px solid rgba(239,68,68,.25); }
+        .msg-success { background:rgba(16,185,129,.15); color:#6ee7b7; border:1px solid rgba(16,185,129,.25); }
+
+        /* role cards */
+        .role-grid {
+            display:grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap:.6rem;
+            margin-top:.15rem;
+        }
+        .role-card {
+            border:2px solid rgba(255,255,255,.08);
+            border-radius:10px;
+            padding:.65rem .75rem;
+            cursor:pointer;
+            transition: border-color .2s, background .2s;
+            display:flex;
+            align-items:center;
+            gap:.5rem;
+        }
+        .role-card:hover { border-color:rgba(59,130,246,.5); background:rgba(59,130,246,.06); }
+        .role-card input[type=radio] { display:none; }
+        .role-card.selected { border-color:#3b82f6; background:rgba(59,130,246,.12); }
+        .role-icon { font-size:1.3rem; }
+        .role-info { display:flex; flex-direction:column; }
+        .role-name { font-size:.85rem; font-weight:600; color:#f8fafc; }
+        .role-desc { font-size:.7rem; color:#64748b; }
+
+        .divider { grid-column:1/-1; border:none; border-top:1px solid rgba(255,255,255,.06); margin:.25rem 0; }
+
+        .btn-register {
+            width:100%;
+            padding:.85rem;
+            background: linear-gradient(135deg, #3b82f6, #7c3aed);
+            color:#fff; border:none; border-radius:10px;
+            font-size:1rem; font-weight:600; cursor:pointer;
+            transition: opacity .2s, transform .15s;
+            margin-top:.5rem;
+        }
+        .btn-register:hover { opacity:.92; transform:translateY(-2px); }
+
+        .login-link {
+            text-align:center;
+            margin-top:1.25rem;
+            font-size:.85rem;
+            color:#64748b;
+        }
+        .login-link a { color:#60a5fa; text-decoration:none; font-weight:500; }
+        .login-link a:hover { text-decoration:underline; }
+    </style>
+</head>
+<body>
+<div class="card">
+    <div class="logo">
+        <h1>Halley<span>X</span></h1>
+        <p>Create your account to get started</p>
+    </div>
+
+    {% if messages %}
+    <div class="msg-list">
+        {% for message in messages %}
+        <div class="msg-item {% if message.tags == 'error' %}msg-error{% else %}msg-success{% endif %}">
+            {{ message }}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <form method="post" action="{% url 'register' %}" id="reg-form">
+        {% csrf_token %}
+
+        <div class="form-grid">
+            <!-- First Name -->
+            <div class="form-group">
+                <label for="first_name">First Name <span class="req">*</span></label>
+                <input type="text" id="first_name" name="first_name"
+                       placeholder="John" required
+                       value="{{ request.POST.first_name|default:'' }}">
+            </div>
+
+            <!-- Last Name -->
+            <div class="form-group">
+                <label for="last_name">Last Name <span class="req">*</span></label>
+                <input type="text" id="last_name" name="last_name"
+                       placeholder="Doe" required
+                       value="{{ request.POST.last_name|default:'' }}">
+            </div>
+
+            <!-- Email -->
+            <div class="form-group full">
+                <label for="email">Email Address <span class="req">*</span></label>
+                <input type="email" id="email" name="email"
+                       placeholder="john.doe@company.com" required
+                       value="{{ request.POST.email|default:'' }}">
+            </div>
+
+            <!-- Username -->
+            <div class="form-group full">
+                <label for="username">Username <span class="req">*</span></label>
+                <input type="text" id="username" name="username"
+                       placeholder="john_doe" required
+                       value="{{ request.POST.username|default:'' }}"
+                       autocomplete="username">
+            </div>
+
+            <!-- Password -->
+            <div class="form-group">
+                <label for="password">Password <span class="req">*</span></label>
+                <div class="pw-wrap">
+                    <input type="password" id="password" name="password"
+                           placeholder="Min. 8 characters" required
+                           autocomplete="new-password"
+                           oninput="checkStrength(this.value)">
+                    <button type="button" class="pw-toggle" onclick="togglePw('password', this)">👁</button>
+                </div>
+                <div class="strength-bar"><div class="strength-fill" id="strength-fill"></div></div>
+                <div class="strength-label" id="strength-label">Enter a password</div>
+            </div>
+
+            <!-- Confirm Password -->
+            <div class="form-group">
+                <label for="confirm_password">Confirm Password <span class="req">*</span></label>
+                <div class="pw-wrap">
+                    <input type="password" id="confirm_password" name="confirm_password"
+                           placeholder="Repeat password" required
+                           autocomplete="new-password">
+                    <button type="button" class="pw-toggle" onclick="togglePw('confirm_password', this)">👁</button>
+                </div>
+            </div>
+
+            <hr class="divider">
+
+            <!-- Role selection -->
+            <div class="form-group full">
+                <label>Select Your Role <span class="req">*</span></label>
+                <div class="role-grid" id="role-grid">
+                    {% for group in groups %}
+                    <label class="role-card {% if request.POST.role == group.id|stringformat:'s' %}selected{% endif %}"
+                           id="card-{{ group.id }}"
+                           onclick="selectRole({{ group.id }}, this)">
+                        <input type="radio" name="role" value="{{ group.id }}"
+                               {% if request.POST.role == group.id|stringformat:'s' %}checked{% endif %}
+                               id="role-{{ group.id }}">
+                        <span class="role-icon">
+                            {% if group.name == 'Admin' %}🛡️
+                            {% elif group.name == 'Dashboard Manager' %}📊
+                            {% elif group.name == 'Sales Executive' %}💼
+                            {% else %}👤{% endif %}
+                        </span>
+                        <span class="role-info">
+                            <span class="role-name">{{ group.name }}</span>
+                            <span class="role-desc">
+                                {% if group.name == 'Admin' %}Full system access
+                                {% elif group.name == 'Dashboard Manager' %}Analytics & widgets
+                                {% elif group.name == 'Sales Executive' %}Create & manage orders
+                                {% else %}View-only access{% endif %}
+                            </span>
+                        </span>
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+
+        </div>
+
+        <button type="submit" class="btn-register">Create Account →</button>
+    </form>
+
+    <div class="login-link">
+        Already have an account? <a href="{% url 'login' %}">Sign in</a>
+    </div>
+</div>
+
+<script>
+    function togglePw(id, btn) {
+        const input = document.getElementById(id);
+        if (input.type === 'password') {
+            input.type = 'text';
+            btn.textContent = '🙈';
+        } else {
+            input.type = 'password';
+            btn.textContent = '👁';
+        }
+    }
+
+    function checkStrength(pw) {
+        const fill  = document.getElementById('strength-fill');
+        const label = document.getElementById('strength-label');
+        let score = 0;
+        if (pw.length >= 8)  score++;
+        if (/[A-Z]/.test(pw)) score++;
+        if (/[0-9]/.test(pw)) score++;
+        if (/[^A-Za-z0-9]/.test(pw)) score++;
+
+        const levels = [
+            { pct: '0%',   color:'transparent', text:'Enter a password' },
+            { pct: '25%',  color:'#ef4444',      text:'Weak' },
+            { pct: '50%',  color:'#f59e0b',      text:'Fair' },
+            { pct: '75%',  color:'#3b82f6',      text:'Good' },
+            { pct: '100%', color:'#10b981',      text:'Strong' },
+        ];
+        const lvl = levels[score];
+        fill.style.width    = lvl.pct;
+        fill.style.background = lvl.color;
+        label.textContent   = pw.length === 0 ? 'Enter a password' : lvl.text;
+    }
+
+    function selectRole(id, cardEl) {
+        document.querySelectorAll('.role-card').forEach(c => c.classList.remove('selected'));
+        cardEl.classList.add('selected');
+        document.getElementById('role-' + id).checked = true;
+    }
+
+    // Auto-generate username from first + last name
+    const fname = document.getElementById('first_name');
+    const lname = document.getElementById('last_name');
+    const uname = document.getElementById('username');
+
+    function syncUsername() {
+        if (!uname.dataset.edited) {
+            const suggestion = (fname.value + '_' + lname.value)
+                .toLowerCase().replace(/\s+/g, '_').replace(/[^a-z0-9_]/g, '');
+            uname.value = suggestion;
+        }
+    }
+    fname.addEventListener('input', syncUsername);
+    lname.addEventListener('input', syncUsername);
+    uname.addEventListener('input', () => { uname.dataset.edited = '1'; });
+</script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% block title %}Edit Order #{{ order.id }} – HalleyX{% endblock %}
+{% block content %}
+<div class="form-container">
+    <h2 style="margin-top:0;color:var(--accent);border-bottom:2px solid var(--border-card);padding-bottom:1rem;margin-bottom:1.5rem;">
+        Edit Order <span style="color:var(--text-muted);font-size:.9rem;">#{{ order.id }}</span>
+    </h2>
+    <form method="post">
+        {% csrf_token %}
+        {% for field in form %}
+        <div class="form-group">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% if field.errors %}<div class="field-error">{{ field.errors }}</div>{% endif %}
+        </div>
+        {% endfor %}
+        <div style="border-top:1px solid var(--border-card);padding-top:1.5rem;margin-top:1rem;display:flex;gap:1rem;justify-content:flex-end;">
+            <a href="{% url 'order_list' %}" class="btn btn-danger">Cancel</a>
+            <button type="submit" class="btn btn-success">Save Changes</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

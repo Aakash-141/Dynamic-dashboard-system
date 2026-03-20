@@ -1,0 +1,296 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard – HalleyX{% endblock %}
+
+{% block content %}
+<style>
+    .dashboard-grid {
+        display: grid;
+        grid-template-columns: repeat(12, 1fr);
+        grid-auto-rows: 160px;
+        gap: 1.25rem;
+        margin-top: 1rem;
+    }
+    .widget-card {
+        background: var(--bg-card);
+        border: 1px solid var(--border-card);
+        backdrop-filter: blur(12px);
+        border-radius: 12px;
+        padding: 1.25rem;
+        display: flex;
+        flex-direction: column;
+        transition: transform .3s, box-shadow .3s;
+        box-shadow: 0 4px 6px -1px rgba(0,0,0,.5);
+        position: relative;
+        overflow: hidden;
+    }
+    .widget-card:hover { transform: translateY(-4px); box-shadow: 0 12px 20px -3px rgba(0,0,0,.6); border-color:rgba(255,255,255,.18); }
+    .widget-card::before {
+        content:''; position:absolute; top:0; left:0; right:0; height:3px;
+        background: linear-gradient(90deg, var(--accent), var(--success));
+        opacity:0; transition:opacity .3s;
+    }
+    .widget-card:hover::before { opacity:1; }
+    .widget-header {
+        display:flex; justify-content:space-between; align-items:flex-start;
+        margin-bottom:.5rem;
+    }
+    .widget-title { font-size:.95rem; font-weight:600; color:var(--text-muted); }
+    .widget-type-badge {
+        font-size:.68rem; font-weight:700;
+        padding:2px 7px; border-radius:99px;
+        background:rgba(255,255,255,.08); color:var(--text-muted);
+        white-space:nowrap;
+    }
+    .widget-actions { display:flex; gap:.35rem; margin-top:.4rem; }
+    .widget-body { flex-grow:1; display:flex; align-items:center; justify-content:center; overflow:hidden; }
+    .kpi-value { font-size:2.6rem; font-weight:700; color:var(--text-main); }
+    .chart-container { position:relative; width:100%; height:100%; min-height:120px; }
+    .table-scroll { width:100%; height:100%; overflow:auto; }
+    .inner-table { width:100%; border-collapse:collapse; font-size:.82rem; }
+    .inner-table th, .inner-table td { padding:.5rem .75rem; border-bottom:1px solid var(--border-card); text-align:left; }
+    .inner-table th { color:var(--text-muted); font-weight:600; }
+</style>
+
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.5rem;">
+    <h1 style="margin:0;font-size:2rem;font-weight:700;background:-webkit-linear-gradient(45deg,#60a5fa,#34d399);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">
+        Analytics Dashboard
+    </h1>
+    <div style="display:flex;align-items:center;gap:.75rem;">
+        <span style="color:var(--text-muted);font-size:.85rem;">Viewing as: <strong style="color:var(--text-main);">{{ user_role|default:"Superuser" }}</strong></span>
+        {% if can_manage %}
+        <a href="{% url 'create_widget' %}" class="btn">+ Add Widget</a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="dashboard-grid">
+{% for item in dashboard_data %}
+<div class="widget-card"
+     style="grid-column:span {{ item.widget.width }};grid-row:span {{ item.widget.height }};">
+
+    <div class="widget-header">
+        <div>
+            <div class="widget-title">{{ item.widget.title }}</div>
+            {% if item.widget.description %}
+            <div style="font-size:.75rem;color:#475569;margin-top:2px;">{{ item.widget.description }}</div>
+            {% endif %}
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:.3rem;">
+            <div style="display:flex; gap:0.5rem; align-items:center;">
+                <span class="widget-type-badge">{{ item.widget.widget_type }}</span>
+                <select class="widget-filter" data-widget-id="{{ item.widget.id }}" data-filter-type="time_range" style="font-size: 0.7rem; padding: 2px 4px; border-radius: 4px; background: rgba(255,255,255,0.1); color: var(--text-muted); border: 1px solid var(--border-card);">
+                    <option value="all">All Time</option>
+                    <option value="7d">Last 7 Days</option>
+                    <option value="30d">Last 30 Days</option>
+                    <option value="90d">Last 90 Days</option>
+                    <option value="1y">Last Year</option>
+                </select>
+                <select class="widget-filter" data-widget-id="{{ item.widget.id }}" data-filter-type="status" style="font-size: 0.7rem; padding: 2px 4px; border-radius: 4px; background: rgba(255,255,255,0.1); color: var(--text-muted); border: 1px solid var(--border-card);">
+                    <option value="All">All Statuses</option>
+                    <option value="Pending">Pending</option>
+                    <option value="In progress">In progress</option>
+                    <option value="Completed">Completed</option>
+                </select>
+                {% if item.widget.widget_type == 'TABLE' %}
+                <select class="widget-filter" data-widget-id="{{ item.widget.id }}" data-filter-type="sort" style="font-size: 0.7rem; padding: 2px 4px; border-radius: 4px; background: rgba(255,255,255,0.1); color: var(--text-muted); border: 1px solid var(--border-card);">
+                    <option value="desc">Newest First</option>
+                    <option value="asc">Oldest First</option>
+                </select>
+                {% endif %}
+            </div>
+            {% if can_manage %}
+            <div class="widget-actions">
+                <a href="{% url 'edit_widget' item.widget.id %}" class="btn btn-sm" title="Edit Widget">✎</a>
+                <a href="{% url 'delete_widget' item.widget.id %}" class="btn btn-sm btn-danger" title="Delete Widget"
+                   onclick="return confirm('Delete widget "{{ item.widget.title }}"?')">✕</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="widget-body">
+        {# ---- KPI ---- #}
+        {% if item.widget.widget_type == 'KPI' %}
+            <div class="kpi-value" id="kpi-{{ item.widget.id }}" data-format="{{ item.widget.data_format }}" data-precision="{{ item.widget.decimal_precision|default:0 }}">
+                {% if item.widget.data_format == 'Currency' %}₹{% endif %}{{ item.data|floatformat:item.widget.decimal_precision|default:0 }}
+            </div>
+
+        {# ---- CHARTS ---- #}
+        {% elif item.widget.widget_type in 'BAR_CHART,LINE_CHART,AREA_CHART,SCATTER_CHART,PIE_CHART' %}
+            <div class="chart-container">
+                <canvas id="chart-{{ item.widget.id }}"></canvas>
+            </div>
+            <script>
+            document.addEventListener("DOMContentLoaded",function(){
+                window.dashboardCharts = window.dashboardCharts || {};
+                var ctx=document.getElementById('chart-{{ item.widget.id }}').getContext('2d');
+                var raw={{ item.json_data|safe }};
+                var wt='{{ item.widget.widget_type }}';
+                var typeMap={BAR_CHART:'bar',LINE_CHART:'line',AREA_CHART:'line',SCATTER_CHART:'scatter',PIE_CHART:'pie'};
+                var mtype=typeMap[wt]||'bar';
+                var color='{{ item.widget.chart_color|default:"#3b82f6" }}';
+                var bg=mtype==='pie'?['#3b82f6','#10b981','#f59e0b','#ef4444','#8b5cf6','#ec4899','#14b8a6']:
+                         wt==='AREA_CHART'?color+'33':color;
+                var chart = new Chart(ctx,{
+                    type:mtype,
+                    data:{labels:raw.labels,datasets:[{
+                        label:'{{ item.widget.y_axis|default:"Data" }}',
+                        data:raw.data,
+                        backgroundColor:bg,
+                        borderColor:color,
+                        borderWidth:mtype==='pie'?0:2,
+                        fill:wt==='AREA_CHART',
+                        tension:0.4
+                    }]},
+                    options:{
+                        responsive:true,maintainAspectRatio:false,
+                        plugins:{legend:{display:mtype==='pie',position:'bottom',labels:{color:'#94a3b8'}}},
+                        scales:mtype!=='pie'?{
+                            y:{beginAtZero:true,grid:{color:'rgba(255,255,255,.05)'},ticks:{color:'#94a3b8'}},
+                            x:{grid:{color:'rgba(255,255,255,.05)'},ticks:{color:'#94a3b8'}}
+                        }:{}
+                    }
+                });
+                window.dashboardCharts['{{ item.widget.id }}'] = chart;
+            });
+            </script>
+
+        {# ---- TABLE ---- #}
+        {% elif item.widget.widget_type == 'TABLE' %}
+            <div class="table-scroll">
+                <table class="inner-table" style="font-size:{{ item.widget.font_size|default:13 }}px;">
+                    <thead style="{% if item.widget.header_background %}background:{{ item.widget.header_background }};{% endif %}">
+                        <tr>
+                        {% if item.data.columns %}
+                            {% for col in item.data.columns %}<th>{{ col }}</th>{% endfor %}
+                        {% else %}
+                            <th>Order</th><th>Customer</th><th>Product</th><th>Qty</th><th>Total</th><th>Status</th>
+                        {% endif %}
+                        </tr>
+                    </thead>
+                    <tbody id="table-body-{{ item.widget.id }}">
+                    {% for row in item.data.rows %}
+                        <tr>
+                        {% if row.is_dict %}
+                            {% for val in row.vals %}<td>{{ val }}</td>{% endfor %}
+                        {% else %}
+                            <td>#{{ row.obj.id }}</td>
+                            <td>{{ row.obj.customer.first_name }} {{ row.obj.customer.last_name }}</td>
+                            <td>{{ row.obj.product }}</td>
+                            <td>{{ row.obj.quantity }}</td>
+                            <td style="color:var(--success);">₹{{ row.obj.total_amount }}</td>
+                            <td><span style="padding:2px 8px;border-radius:99px;font-size:.75em;
+                                {% if row.obj.status == 'Completed' %}background:rgba(16,185,129,.2);color:#6ee7b7;
+                                {% elif row.obj.status == 'Pending' %}background:rgba(245,158,11,.2);color:#fde68a;
+                                {% else %}background:rgba(59,130,246,.2);color:#93c5fd;{% endif %}">{{ row.obj.status }}</span>
+                            </td>
+                        {% endif %}
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="6" style="text-align:center;padding:1rem;color:var(--text-muted);">No data</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% empty %}
+<div style="grid-column:span 12;text-align:center;padding:4rem;background:var(--bg-card);border-radius:12px;border:1px solid var(--border-card);">
+    <div style="font-size:3rem;margin-bottom:1rem;">📊</div>
+    <h3 style="color:var(--text-muted);">No widgets configured yet</h3>
+    <p style="color:#475569;margin-bottom:1.5rem;">Create your first widget to start visualizing order data.</p>
+    {% if can_manage %}
+    <a href="{% url 'create_widget' %}" class="btn">Create Widget</a>
+    {% endif %}
+</div>
+{% endfor %}
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    const filters = document.querySelectorAll('.widget-filter');
+    
+    filters.forEach(filter => {
+        filter.addEventListener('change', function() {
+            const widgetId = this.dataset.widgetId;
+            const widgetFilters = document.querySelectorAll(`.widget-filter[data-widget-id="${widgetId}"]`);
+            
+            let queryParams = new URLSearchParams();
+            widgetFilters.forEach(f => {
+                queryParams.append(f.dataset.filterType, f.value);
+            });
+            
+            this.style.opacity = '0.5'; // loading indicator
+            
+            fetch(`/api/widget/${widgetId}/?${queryParams.toString()}`)
+                .then(res => res.json())
+                .then(response => {
+                    this.style.opacity = '1';
+                    const data = response.data;
+                    
+                    // KPI
+                    const kpiEl = document.getElementById(`kpi-${widgetId}`);
+                    if (kpiEl) {
+                        const isCurrency = kpiEl.dataset.format === 'Currency';
+                        const prec = parseInt(kpiEl.dataset.precision) || 0;
+                        const val = parseFloat(data).toFixed(prec);
+                        kpiEl.textContent = (isCurrency ? '₹' : '') + val;
+                    }
+                    
+                    // Chart
+                    if (window.dashboardCharts && window.dashboardCharts[widgetId]) {
+                        const chart = window.dashboardCharts[widgetId];
+                        chart.data.labels = data.labels;
+                        chart.data.datasets[0].data = data.data;
+                        chart.update();
+                    }
+                    
+                    // Table
+                    const tbody = document.getElementById(`table-body-${widgetId}`);
+                    if (tbody) {
+                        tbody.innerHTML = '';
+                        if (!data.rows || data.rows.length === 0) {
+                            tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:1rem;color:var(--text-muted);">No data</td></tr>';
+                        } else {
+                            data.rows.forEach(row => {
+                                const tr = document.createElement('tr');
+                                if (row.is_dict) {
+                                    row.vals.forEach(val => {
+                                        const td = document.createElement('td');
+                                        td.textContent = val;
+                                        tr.appendChild(td);
+                                    });
+                                } else {
+                                    const obj = row.obj;
+                                    
+                                    const stMap = {
+                                        'Completed': 'background:rgba(16,185,129,.2);color:#6ee7b7;',
+                                        'Pending': 'background:rgba(245,158,11,.2);color:#fde68a;',
+                                        'In progress': 'background:rgba(59,130,246,.2);color:#93c5fd;'
+                                    };
+                                    const statusStyle = `padding:2px 8px;border-radius:99px;font-size:.75em;${stMap[obj.status] || stMap['In progress']}`;
+                                    
+                                    tr.innerHTML = `
+                                        <td>#${obj.id}</td>
+                                        <td>${obj.customer.first_name} ${obj.customer.last_name}</td>
+                                        <td>${obj.product}</td>
+                                        <td>${obj.quantity}</td>
+                                        <td style="color:var(--success);">₹${parseFloat(obj.total_amount).toFixed(2)}</td>
+                                        <td><span style="${statusStyle}">${obj.status}</span></td>
+                                    `;
+                                }
+                                tbody.appendChild(tr);
+                            });
+                        }
+                    }
+                })
+                .catch(err => {
+                    this.style.opacity = '1';
+                    console.error("Filter error:", err);
+                });
+        });
+    });
+});
+</script>
+{% endblock %}

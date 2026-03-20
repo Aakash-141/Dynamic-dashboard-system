@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+{% block title %}User Management – HalleyX{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h1>👥 User Management</h1>
+    <a href="{% url 'user_create' %}" class="btn btn-success">+ New User</a>
+</div>
+
+<div style="background:var(--bg-card);border:1px solid var(--border-card);border-radius:12px;overflow:hidden;">
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>Username</th>
+                <th>Email</th>
+                <th>Role</th>
+                <th>Status</th>
+                <th>Staff</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for u in users %}
+        <tr>
+            <td><strong>{{ u.username }}</strong></td>
+            <td>{{ u.email|default:"—" }}</td>
+            <td>
+                {% for g in u.groups.all %}
+                    <span style="background:rgba(59,130,246,.2);color:#93c5fd;padding:2px 8px;border-radius:99px;font-size:.78rem;font-weight:600;">{{ g.name }}</span>
+                {% empty %}<span style="color:var(--text-muted);">No role</span>{% endfor %}
+            </td>
+            <td>
+                {% if u.is_active %}
+                    <span style="color:var(--success);">● Active</span>
+                {% else %}
+                    <span style="color:var(--danger);">● Inactive</span>
+                {% endif %}
+            </td>
+            <td>{% if u.is_staff %}<span style="color:var(--warning);">Yes</span>{% else %}No{% endif %}</td>
+            <td style="display:flex;gap:.5rem;flex-wrap:wrap;">
+                <a href="{% url 'user_edit' u.id %}" class="btn btn-sm">Edit</a>
+                {% if u != request.user %}
+                <a href="{% url 'user_toggle_active' u.id %}"
+                   class="btn btn-sm {% if u.is_active %}btn-danger{% else %}btn-success{% endif %}"
+                   onclick="return confirm('Toggle user status?')">
+                    {% if u.is_active %}Deactivate{% else %}Activate{% endif %}
+                </a>
+                {% endif %}
+            </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" style="text-align:center;padding:2rem;color:var(--text-muted);">No users found</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

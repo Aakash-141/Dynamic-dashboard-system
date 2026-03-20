@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="form-container">
+    <h2 style="margin-top: 0; color: var(--accent); border-bottom: 2px solid var(--border-card); padding-bottom: 1rem; margin-bottom: 1.5rem;">Configure Widget</h2>
+    
+    <form method="post" action="{% url 'create_widget' %}">
+        {% csrf_token %}
+        
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem;">
+            <!-- Core Fields -->
+            <div>
+                <h3 style="color: var(--text-main); font-size: 1.1rem; margin-bottom: 1rem;">Widget Settings</h3>
+                {% for field in form %}
+                {% if field.name in 'title,widget_type,description,width,height' %}
+                <div class="form-group">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.help_text %}<small style="color:var(--text-muted); display:block; margin-top:4px;">{{ field.help_text }}</small>{% endif %}
+                </div>
+                {% endif %}
+                {% endfor %}
+            </div>
+
+            <!-- Specific Fields -->
+            <div>
+                <h3 style="color: var(--text-main); font-size: 1.1rem; margin-bottom: 1rem;">Configuration</h3>
+                
+                {% for field in form %}
+                {% if field.name not in 'title,widget_type,description,width,height' %}
+                <div class="form-group config-field field-{{ field.name }}">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.help_text %}<small style="color:var(--text-muted); display:block; margin-top:4px;">{{ field.help_text }}</small>{% endif %}
+                </div>
+                {% endif %}
+                {% endfor %}
+            </div>
+        </div>
+
+        <div style="margin-top: 2rem; text-align: right; border-top: 1px solid var(--border-card); padding-top: 1.5rem;">
+            <button type="submit" class="btn" style="padding: 0.75rem 2rem; font-size: 1.1rem;">Save Widget</button>
+        </div>
+    </form>
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const typeSelect = document.getElementById("id_widget_type");
+        const allConfigFields = document.querySelectorAll(".config-field");
+        
+        function updateFields() {
+            const typeValue = typeSelect.value;
+            
+            // hide all first
+            allConfigFields.forEach(f => f.style.display = 'none');
+            
+            if (typeValue === 'KPI') {
+                ['metric', 'aggregation', 'data_format', 'decimal_precision'].forEach(n => {
+                    const el = document.querySelector('.field-' + n);
+                    if(el) el.style.display = 'block';
+                });
+            } else if (['BAR_CHART', 'LINE_CHART', 'AREA_CHART', 'SCATTER_CHART'].includes(typeValue)) {
+                ['x_axis', 'y_axis', 'chart_color', 'show_data_label'].forEach(n => {
+                    const el = document.querySelector('.field-' + n);
+                    if(el) el.style.display = 'block';
+                });
+            } else if (typeValue === 'PIE_CHART') {
+                ['chart_data', 'show_legend'].forEach(n => {
+                    const el = document.querySelector('.field-' + n);
+                    if(el) el.style.display = 'block';
+                });
+            } else if (typeValue === 'TABLE') {
+                ['columns', 'sort_by', 'pagination', 'apply_filter', 'font_size', 'header_background'].forEach(n => {
+                    const el = document.querySelector('.field-' + n);
+                    if(el) el.style.display = 'block';
+                });
+            }
+        }
+        
+        typeSelect.addEventListener("change", updateFields);
+        updateFields(); // initial call
+    });
+</script>
+{% endblock %}

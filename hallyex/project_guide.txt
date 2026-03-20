@@ -1,0 +1,61 @@
+============================================================
+           HALLEYX PROJECT NAVIGATION GUIDE
+============================================================
+
+1. PROJECT OVERVIEW
+--------------------------------------------------
+HalleyX is a comprehensive Django-based Customer Order Analytics Dashboard designed to ingest, manage, and graphically visualize order metrics seamlessly. The project includes a highly interactive dashboard supporting custom widgets, Role-Based Access Control (RBAC), and robust AJAX-powered dynamic filtering using the native Fetch API.
+
+The project natively operates using Indian Rupees (₹) and handles sophisticated datasets masking dynamically depending on the user's authorization status (e.g. Guest vs. Staff).
+
+2. ROLES, PERMISSIONS & GUEST MODE
+--------------------------------------------------
+The application strictly governs permissions using a hierarchical group system:
+- **Admin**: Has unrestricted access to all dashboard operations, order controls, widget creation menus, and the User Management list. Only Admins can register new users.
+- **Dashboard Manager**: Capable of editing, modifying, and creating analytical widgets to visualize metrics.
+- **Sales Executive**: Has localized access to creating and managing Orders they specifically originated.
+- **Viewer**: Read-only access to their localized operational data.
+- **Guest Mode**: Unauthenticated sessions default to "Guest" mode. The system actively redacts and masks all crucial identifying features (like Customer Names, Specific Employee designations, and particular Object Products/Orders). Guests can only interact safely with abstract, non-sensitive graphical aggregates (like Bar Charts and Line Graphs) while sensitive Tables are omitted or obscured seamlessly.
+
+3. CORE APPLICATIONS
+--------------------------------------------------
+The Django project natively spans three structural applications:
+  a) `dashboard/`: Routes the principal views for `dashboard_view`, dynamic RBAC enforcement (`rbac.py`), and User handling models. Also houses the internal API layer (`widget_data_api`) for processing real-time asynchronous chart updates without reloading pages.
+  b) `orders/`: Manages the backend data tables for `Customer` objects and the `Order` items tied natively to them. Includes views for order generation, modifications, deletions, and an interactive list page (`order_list`) leveraging status/time/product query filters.
+  c) `widgets/`: Constructs the visual rendering metrics dynamically configured in the UI. A widget can be modeled natively to be a KPI card, an interactive Chart.js canvas (Pie, Bar, Area, Scatter, Line), or a textual paginated Table. 
+
+4. FILE HIERARCHY
+--------------------------------------------------
+e:\hallyex\
+ ├─ halleyx_dashboard/      # Core routing (urls.py) & primary app settings
+ ├─ dashboard/
+ │   ├─ views.py            # Primary dashboard loader & Widget JSON REST compiler
+ │   ├─ auth_views.py       # Login management 
+ │   ├─ user_views.py       # Admin interaction handlers (active toggles, user edits)
+ │   └─ rbac.py             # Custom role-protection decorators
+ ├─ orders/
+ │   ├─ models.py           # Database definitions for Customers & Orders
+ │   └─ views.py            # Crud operations for Order metrics
+ ├─ widgets/
+ │   ├─ models.py           # Defines the dynamic schema configuration for UI modules
+ │   └─ views.py            # CRUD operations for Widgets
+ ├─ templates/
+ │   ├─ base.html           # Main HTML envelope (styling, sticky navbar interactions)
+ │   ├─ dashboard/          # index.html (dynamic Fetch API DOM swapping logic is here)
+ │   ├─ orders/             # Order tables, form creations, and frontend filters
+ │   ├─ auth/               # Secure Login layouts
+ │   └─ users/              # Administration loops
+ └─ manage.py               # Django master orchestration script
+
+5. KEY FEATURES & USAGE
+--------------------------------------------------
+- **Dynamic JavaScript Rest APIs**: Instead of reloading the page to sift through order dates natively, navigating the Dashboard filter selects will spawn an asynchronous `.fetch()` hitting `/api/widget/{id}/`. This forces a re-computation of `get_widget_data()` inside `dashboard/views.py` and effortlessly updates precise DOM elements and HTML `<canvas>` charts in the browser natively!
+- **Data Obfuscation**: Inside `get_widget_data`, a threading flag checks `is_guest`. Any string query pointing to sensitive elements intercepts the extraction variable sequentially replacing outputs with `[Hidden]` logic structurally before handing the block to the JSON encoder.
+- **Auto Data Population Script**: You can execute `python populate.py` sequentially through a terminal command prompt to automatically construct thousands of randomized, localized users alongside orders spanning exactly 1 year into the past to visualize real timeline distributions natively without making mock entries.
+
+6. HOW TO RUN THE PROJECT LOCALLY
+--------------------------------------------------
+1. Ensure you have activated your local Python environment natively.
+2. Ensure you are situated natively inside `e:\hallyex`.
+3. Simply execute: `python manage.py runserver` inside your command prompt.
+4. Launch your browser and navigate cleanly to `http://localhost:8000` or `http://127.0.0.1:8000`. You will interact seamlessly within Guest mode immediately without authentication roadblocks!

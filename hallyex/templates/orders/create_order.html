@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="form-container">
+    <h2 style="margin-top: 0; color: var(--accent); border-bottom: 2px solid var(--border-card); padding-bottom: 1rem; margin-bottom: 1.5rem;">Create New Customer Order</h2>
+    
+    <form method="post" action="{% url 'create_order' %}">
+        {% csrf_token %}
+        
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem;">
+            <!-- Customer Section -->
+            <div>
+                <h3 style="color: var(--text-main); font-size: 1.1rem; margin-bottom: 1rem;">Customer Information</h3>
+                {% for field in customer_form %}
+                <div class="form-group">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.errors %}
+                        <div style="color: var(--danger); font-size: 0.85rem; margin-top: 0.25rem;">
+                            {{ field.errors }}
+                        </div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- Order Section -->
+            <div>
+                <h3 style="color: var(--text-main); font-size: 1.1rem; margin-bottom: 1rem;">Order Information</h3>
+                {% for field in order_form %}
+                {% if field.name != 'customer' and field.name != 'total_amount' %} <!-- Customer is handled above, total is auto -->
+                <div class="form-group">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.errors %}
+                        <div style="color: var(--danger); font-size: 0.85rem; margin-top: 0.25rem;">
+                            {{ field.errors }}
+                        </div>
+                    {% endif %}
+                </div>
+                {% endif %}
+                {% endfor %}
+            </div>
+        </div>
+
+        <div style="margin-top: 2rem; text-align: right; border-top: 1px solid var(--border-card); padding-top: 1.5rem;">
+            <button type="submit" class="btn" style="padding: 0.75rem 2rem; font-size: 1.1rem;">Submit Order</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

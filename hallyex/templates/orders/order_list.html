@@ -1,0 +1,95 @@
+{% extends 'base.html' %}
+{% block title %}Orders – HalleyX{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h1>📦 Orders</h1>
+    {% with role=user.groups.first.name %}
+    {% if role == 'Admin' or role == 'Sales Executive' or user.is_superuser %}
+    <a href="{% url 'create_order' %}" class="btn btn-success">+ New Order</a>
+    {% endif %}
+    {% endwith %}
+</div>
+
+<form method="GET" style="display:flex;gap:1rem;margin-bottom:1.5rem;align-items:center;flex-wrap:wrap;">
+    <select name="status" style="background:var(--bg-card);border:1px solid var(--border-card);color:var(--text-main);padding:8px 12px;border-radius:6px;font-size:0.85rem;outline:none;">
+        <option value="All" {% if status_filter == 'All' %}selected{% endif %}>All Statuses</option>
+        <option value="Pending" {% if status_filter == 'Pending' %}selected{% endif %}>Pending</option>
+        <option value="In progress" {% if status_filter == 'In progress' %}selected{% endif %}>In Progress</option>
+        <option value="Completed" {% if status_filter == 'Completed' %}selected{% endif %}>Completed</option>
+    </select>
+    
+    <select name="product" style="background:var(--bg-card);border:1px solid var(--border-card);color:var(--text-main);padding:8px 12px;border-radius:6px;font-size:0.85rem;outline:none;">
+        <option value="All" {% if product_filter == 'All' %}selected{% endif %}>All Products</option>
+        <option value="Fiber Internet 300 Mbps" {% if product_filter == 'Fiber Internet 300 Mbps' %}selected{% endif %}>Fiber Internet 300 Mbps</option>
+        <option value="5GUnlimited Mobile Plan" {% if product_filter == '5GUnlimited Mobile Plan' %}selected{% endif %}>5GUnlimited Mobile Plan</option>
+        <option value="Fiber Internet 1 Gbps" {% if product_filter == 'Fiber Internet 1 Gbps' %}selected{% endif %}>Fiber Internet 1 Gbps</option>
+        <option value="Business Internet 500 Mbps" {% if product_filter == 'Business Internet 500 Mbps' %}selected{% endif %}>Business Internet 500 Mbps</option>
+        <option value="VoIP Corporate Package" {% if product_filter == 'VoIP Corporate Package' %}selected{% endif %}>VoIP Corporate Package</option>
+    </select>
+    
+    <select name="time_range" style="background:var(--bg-card);border:1px solid var(--border-card);color:var(--text-main);padding:8px 12px;border-radius:6px;font-size:0.85rem;outline:none;">
+        <option value="all" {% if time_filter == 'all' %}selected{% endif %}>All Time</option>
+        <option value="7d" {% if time_filter == '7d' %}selected{% endif %}>Last 7 Days</option>
+        <option value="30d" {% if time_filter == '30d' %}selected{% endif %}>Last 30 Days</option>
+        <option value="90d" {% if time_filter == '90d' %}selected{% endif %}>Last 90 Days</option>
+        <option value="1y" {% if time_filter == '1y' %}selected{% endif %}>Last Year</option>
+    </select>
+    
+    <button type="submit" class="btn btn-sm btn-success" style="padding:8px 16px;">Apply Filters</button>
+    <a href="{% url 'order_list' %}" class="btn btn-sm" style="background:rgba(255,255,255,.05);padding:8px 16px;color:var(--text-muted);text-decoration:none;border-radius:6px;border:1px solid var(--border-card);">Clear</a>
+</form>
+
+<div style="background:var(--bg-card);border:1px solid var(--border-card);border-radius:12px;overflow:auto;">
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>#ID</th>
+                <th>Customer</th>
+                <th>Product</th>
+                <th>Qty</th>
+                <th>Unit Price</th>
+                <th>Total</th>
+                <th>Status</th>
+                <th>Created By</th>
+                <th>Date</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for order in orders %}
+        <tr>
+            <td>#{{ order.id }}</td>
+            <td>{{ order.customer.first_name }} {{ order.customer.last_name }}</td>
+            <td>{{ order.product }}</td>
+            <td>{{ order.quantity }}</td>
+            <td>₹{{ order.unit_price }}</td>
+            <td style="color:var(--success);font-weight:600;">₹{{ order.total_amount }}</td>
+            <td>
+                <span style="padding:3px 10px;border-radius:99px;font-size:.78rem;font-weight:600;
+                    {% if order.status == 'Completed' %}background:rgba(16,185,129,.2);color:#6ee7b7;
+                    {% elif order.status == 'Pending' %}background:rgba(245,158,11,.2);color:#fde68a;
+                    {% else %}background:rgba(59,130,246,.2);color:#93c5fd;{% endif %}">
+                    {{ order.status }}
+                </span>
+            </td>
+            <td>{{ order.created_by }}</td>
+            <td style="color:var(--text-muted);font-size:.82rem;">{{ order.order_date|date:"M d, Y" }}</td>
+            <td style="display:flex;gap:.4rem;flex-wrap:wrap;">
+                {% with role=user.groups.first.name %}
+                {% if role == 'Admin' or role == 'Sales Executive' or user.is_superuser %}
+                <a href="{% url 'edit_order' order.id %}" class="btn btn-sm">Edit</a>
+                {% endif %}
+                {% if role == 'Admin' or user.is_superuser %}
+                <a href="{% url 'delete_order' order.id %}" class="btn btn-sm btn-danger"
+                   onclick="return confirm('Delete this order?')">Delete</a>
+                {% endif %}
+                {% endwith %}
+            </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="10" style="text-align:center;padding:2rem;color:var(--text-muted);">No orders found</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

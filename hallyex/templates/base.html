@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}HalleyX Dashboard{% endblock %}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg-body: #0f172a;
+            --bg-card: rgba(30, 41, 59, 0.7);
+            --border-card: rgba(255, 255, 255, 0.1);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent: #3b82f6;
+            --accent-hover: #60a5fa;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+        }
+        *, *::before, *::after { box-sizing: border-box; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-body);
+            background-image: radial-gradient(circle at top right, #1e293b, #0f172a);
+            color: var(--text-main);
+            margin: 0; padding: 0;
+            min-height: 100vh;
+        }
+
+        /* ---- NAVBAR ---- */
+        .navbar {
+            backdrop-filter: blur(10px);
+            background: rgba(15,23,42,.85);
+            border-bottom: 1px solid var(--border-card);
+            padding: .9rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+        .navbar-brand {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: var(--text-main);
+            text-decoration: none;
+        }
+        .navbar-brand span { color: var(--accent); }
+
+        .navbar-links { display: flex; align-items: center; gap: 1.5rem; }
+        .navbar-links a {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-weight: 500;
+            font-size: .9rem;
+            transition: color .2s;
+        }
+        .navbar-links a:hover { color: var(--text-main); }
+
+        .role-badge {
+            font-size: .72rem;
+            font-weight: 600;
+            padding: 3px 10px;
+            border-radius: 99px;
+            margin-right: .5rem;
+        }
+        .role-Admin           { background:rgba(239,68,68,.2);  color:#fca5a5; }
+        .role-Dashboard.Manager { background:rgba(59,130,246,.2); color:#93c5fd; }
+        .role-Sales.Executive  { background:rgba(16,185,129,.2); color:#6ee7b7; }
+        .role-Viewer           { background:rgba(245,158,11,.2); color:#fde68a; }
+
+        .btn {
+            background: var(--accent);
+            color: #fff;
+            border: none;
+            padding: .45rem .9rem;
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: .85rem;
+            cursor: pointer;
+            transition: background .2s, transform .1s;
+            text-decoration: none;
+            display: inline-block;
+        }
+        .btn:hover { background: var(--accent-hover); transform: translateY(-1px); }
+        .btn-danger  { background: var(--danger);  }
+        .btn-danger:hover  { background: #dc2626; }
+        .btn-success { background: var(--success); }
+        .btn-success:hover { background: #059669; }
+        .btn-sm { padding: .3rem .65rem; font-size: .78rem; }
+
+        /* ---- CONTAINER ---- */
+        .container { padding: 2rem; max-width: 1400px; margin: 0 auto; }
+
+        /* ---- MESSAGES ---- */
+        .messages { list-style: none; padding: 0; margin-bottom: 1.5rem; }
+        .messages li {
+            padding: .85rem 1rem;
+            border-radius: 8px;
+            margin-bottom: .5rem;
+            font-weight: 500;
+            font-size: .9rem;
+        }
+        .messages li.success { background:rgba(16,185,129,.15); color:var(--success); border:1px solid rgba(16,185,129,.3); }
+        .messages li.error   { background:rgba(239,68,68,.15);  color:var(--danger);  border:1px solid rgba(239,68,68,.3);  }
+        .messages li.warning { background:rgba(245,158,11,.15); color:var(--warning); border:1px solid rgba(245,158,11,.3); }
+
+        /* ---- FORMS ---- */
+        .form-container {
+            background: var(--bg-card);
+            border: 1px solid var(--border-card);
+            backdrop-filter: blur(12px);
+            border-radius: 12px;
+            padding: 2rem;
+            max-width: 860px;
+            margin: 0 auto;
+            box-shadow: 0 10px 15px -3px rgba(0,0,0,.5);
+        }
+        .form-group { margin-bottom: 1.2rem; }
+        label { display:block; margin-bottom:.4rem; font-weight:500; color:var(--text-muted); font-size:.88rem; }
+        input, select, textarea {
+            width: 100%;
+            padding: .65rem .9rem;
+            background: rgba(15,23,42,.6);
+            border: 1px solid var(--border-card);
+            border-radius: 6px;
+            color: var(--text-main);
+            font-family: 'Inter', sans-serif;
+            font-size: .9rem;
+            transition: border-color .3s, box-shadow .3s;
+        }
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 2px rgba(59,130,246,.25);
+        }
+        select option { background: #1e293b; }
+        .field-error { color:var(--danger); font-size:.8rem; margin-top:.25rem; }
+
+        /* ---- TABLE ---- */
+        .data-table { width:100%; border-collapse:collapse; font-size:.88rem; }
+        .data-table th, .data-table td { padding:.75rem 1rem; text-align:left; border-bottom:1px solid var(--border-card); }
+        .data-table th { font-weight:600; color:var(--text-muted); background:rgba(15,23,42,.8); position:sticky; top:0; }
+        .data-table tr:hover td { background:rgba(255,255,255,.02); }
+
+        /* ---- PAGE HEADER ---- */
+        .page-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem; }
+        .page-header h1 { font-size:1.8rem; font-weight:700; background:-webkit-linear-gradient(45deg,#60a5fa,#34d399); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+    </style>
+</head>
+<body>
+<nav class="navbar">
+    <a href="{% url 'dashboard' %}" class="navbar-brand">Halley<span>X</span></a>
+    <div class="navbar-links">
+        {% if user.is_authenticated %}
+            <a href="{% url 'dashboard' %}">Dashboard</a>
+
+            {# Orders tab – visible to all except Viewer #}
+            {% if not user.groups.all|length == 0 %}
+                {% with role=user.groups.first.name %}
+                    {% if role != 'Viewer' %}<a href="{% url 'order_list' %}">Orders</a>{% endif %}
+                    {% if role == 'Admin' or role == 'Dashboard Manager' %}<a href="{% url 'create_widget' %}">Widgets</a>{% endif %}
+                    {% if role == 'Admin' or role == 'Sales Executive' %}<a href="{% url 'create_order' %}">Add Order</a>{% endif %}
+                    {% if role == 'Admin' %}<a href="{% url 'user_list' %}">Users</a>{% endif %}
+                {% endwith %}
+            {% endif %}
+            {% if user.is_superuser %}
+                <a href="{% url 'order_list' %}">Orders</a>
+                <a href="{% url 'create_widget' %}">Widgets</a>
+                <a href="{% url 'create_order' %}">Add Order</a>
+                <a href="{% url 'user_list' %}">Users</a>
+            {% endif %}
+
+            <span>
+                {% with role=user.groups.first.name %}
+                    <span class="role-badge">{{ role|default:"Superuser" }}</span>
+                {% endwith %}
+                {{ user.username }}
+            </span>
+            <a href="{% url 'logout' %}" class="btn btn-danger btn-sm">Logout</a>
+        {% else %}
+            <a href="{% url 'login' %}" class="btn">Login</a>
+        {% endif %}
+    </div>
+</nav>
+
+<div class="container">
+    {% if messages %}
+    <ul class="messages">
+        {% for message in messages %}
+        <li{% if message.tags %} class="{{ message.tags }}"{% endif %}>{{ message }}</li>
+        {% endfor %}
+    </ul>
+    {% endif %}
+
+    {% block content %}{% endblock %}
+</div>
+</body>
+</html>
